@@ -54,6 +54,23 @@ export function applyView(todos, choices) {
   return sortTodos(filterTodos(todos, choices), choices);
 }
 
+/**
+ * Returns one page of a list.
+ * @param {Array} todos   the (already filtered and sorted) list
+ * @param {number} page   1-based page number; clamped to 1..pageCount
+ * @param {number} pageSize
+ * @returns {{ items: Array, page: number, pageCount: number }}
+ *   pageCount is at least 1, so an empty list is "page 1 of 1" with no items.
+ *   If `page` is past the end (e.g. the last page was emptied), the last page is returned.
+ */
+export function paginate(todos, page, pageSize) {
+  const size = Math.max(1, Math.floor(pageSize) || 1);
+  const pageCount = Math.max(1, Math.ceil(todos.length / size));
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);
+  const start = (current - 1) * size;
+  return { items: todos.slice(start, start + size), page: current, pageCount };
+}
+
 /** Distinct categories in the data, in first-seen order. */
 export function categoriesOf(todos) {
   return [...new Set(todos.map((t) => t.category).filter(Boolean))];

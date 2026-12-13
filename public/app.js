@@ -1,5 +1,7 @@
 import { getTodos, addTodo, updateTodo, deleteTodo } from './api.js';
-import { applyView, categoriesOf } from './view.js';
+import { applyView, categoriesOf, paginate } from './view.js';
+
+const PAGE_SIZE = 10;
 
 const CATEGORY_LABELS = { personal: 'אישי', work: 'עבודה', home: 'בית', study: 'לימודים' };
 const PRIORITY_LABELS = { high: 'גבוהה', medium: 'בינונית', low: 'נמוכה' };
@@ -22,10 +24,16 @@ const sortByEl = document.getElementById('sort-by');
 const sortDirEl = document.getElementById('sort-dir');
 const matchCountEl = document.getElementById('match-count');
 
+const pagerEl = document.getElementById('pager');
+const pagePrevEl = document.getElementById('page-prev');
+const pageNextEl = document.getElementById('page-next');
+const pageNumbersEl = document.getElementById('page-numbers');
+const pageInfoEl = document.getElementById('page-info');
+
 let todos = [];
 
-// Current filter/sort choices. Changing them only re-renders; no requests are sent.
-const view = { status: 'all', category: 'all', search: '', by: 'dueDate', dir: 'asc' };
+// Current filter/sort/page choices. Changing them only re-renders; no requests are sent.
+const view = { status: 'all', category: 'all', search: '', by: 'dueDate', dir: 'asc', page: 1 };
 
 // ---------- helpers ----------
 
@@ -87,6 +95,7 @@ function render() {
 
   if (todos.length === 0) {
     toolbarEl.hidden = true;
+    pagerEl.hidden = true;
     statusEl.textContent = 'אין משימות עדיין. הוסיפו משימה למעלה.';
     statusEl.className = 'message message-empty';
     return;
@@ -100,6 +109,8 @@ function render() {
   matchCountEl.textContent = `${visible.length} מתוך ${todos.length}`;
 
   if (visible.length === 0) {
+    view.page = 1;
+    pagerEl.hidden = true;
     statusEl.replaceChildren('אין משימות שמתאימות לסינון. ');
     const reset = document.createElement('button');
     reset.type = 'button';
@@ -113,18 +124,83 @@ function render() {
   statusEl.textContent = '';
   statusEl.className = 'message';
 
+  // paginate() clamps the page, so if the current page became empty
+  // (e.g. its last todo was deleted) we land on the page before it.
+  const { items, page, pageCount } = paginate(visible, view.page, PAGE_SIZE);
+  view.page = page;
+
   const today = todayISO();
-  for (const todo of visible) {
+  for (const todo of items) {
     listEl.append(renderCard(todo, today));
+  }
+  renderPager(page, pageCount);
+}
+
+// Page numbers to show: all of them when there are few, otherwise
+// first, last and the neighbours of the current page, with gaps as "…".
+function pageNumbers(current, count) {
+  if (count <= 7) return Array.from({ length: count }, (_, i) => i + 1);
+  const nums = new Set([1, count, current - 1, current, current + 1]);
+  if (current <= 3) [2, 3, 4].forEach((n) => nums.add(n));
+  if (current >= count - 2) [count - 3, count - 2, count - 1].forEach((n) => nums.add(n));
+  const sorted = [...nums].filter((n) => n >= 1 && n <= count).sort((a, b) => a - b);
+  const out = [];
+  sorted.forEach((n, i) => {
+    if (i > 0 && n - sorted[i - 1] > 1) out.push('…');
+    out.push(n);
+  });
+  return out;
+}
+
+function renderPager(page, pageCount) {
+  pagerEl.hidden = false;
+  pagePrevEl.disabled = page <= 1;
+  pageNextEl.disabled = page >= pageCount;
+  pageInfoEl.textContent = `עמוד ${page} מתוך ${pageCount}`;
+
+  pageNumbersEl.replaceChildren();
+  for (const n of pageNumbers(page, pageCount)) {
+    if (n === '…') {
+      const gap = document.createElement('span');
+      gap.className = 'pager-gap';
+      gap.textContent = '…';
+      pageNumbersEl.append(gap);
+      continue;
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pager-btn pager-num';
+    btn.textContent = n;
+    btn.dataset.page = n;
+    btn.setAttribute('aria-label', `עמוד ${n}`);
+    if (n === page) btn.setAttribute('aria-current', 'page');
+    pageNumbersEl.append(btn);
   }
 }
 
+function goToPage(n) {
+  view.page = n;
+  render();
+  // Bring the top of the list into view if the user scrolled down to the pager.
+  const top = listEl.getBoundingClientRect().top;
+  if (top < 0) toolbarEl.scrollIntoView({ block: 'start' });
+}
+
+pagePrevEl.addEventListener('click', () => goToPage(view.page - 1));
+pageNextEl.addEventListener('click', () => goToPage(view.page + 1));
+pageNumbersEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-page]');
+  if (btn) goToPage(Number(btn.dataset.page));
+});
+
 // ---------- toolbar ----------
+// Any change to the filters, the search or the sort goes back to page 1.
 
 function resetFilters() {
   view.status = 'all';
   view.category = 'all';
   view.search = '';
+  view.page = 1;
   searchEl.value = '';
   toolbarEl.querySelector('input[name="status"][value="all"]').checked = true;
   render();
@@ -132,6 +208,7 @@ function resetFilters() {
 
 searchEl.addEventListener('input', () => {
   view.search = searchEl.value;
+  view.page = 1;
   render();
 });
 
@@ -140,11 +217,13 @@ toolbarEl.addEventListener('change', (e) => {
   else if (e.target === categoryEl) view.category = categoryEl.value;
   else if (e.target === sortByEl) view.by = sortByEl.value;
   else return;
+  view.page = 1;
   render();
 });
 
 sortDirEl.addEventListener('click', () => {
   view.dir = view.dir === 'asc' ? 'desc' : 'asc';
+  view.page = 1;
   render();
 });
 

@@ -13,5 +13,5 @@ A small REST API for todos under `/api/todos`, plus a Hebrew (RTL) front end in 
   - Plain HTML, CSS and JavaScript modules: no framework and no build step.
   - The page reaches the server only through `public/api.js`. No other file calls `fetch`.
   - `public/app.js` handles the UI.
-  - Filtering and sorting happen in the browser only, through the pure functions in `public/view.js`. They return a new list, never change the one they get, and send no requests.
+  - Filtering, sorting and paging (10 per page) happen in the browser only, through the pure functions in `public/view.js`. They return a new list, never change the one they get, and send no requests.
   - The page must not scroll sideways at 360px width.

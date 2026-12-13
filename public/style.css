@@ -446,6 +446,87 @@ legend {
   color: var(--error);
 }
 
+/* ---------- pager ---------- */
+
+.pager {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pager[hidden] {
+  display: none;
+}
+
+.pager-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.pager-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.pager-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.pager-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.pager-btn[aria-current="page"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  cursor: default;
+}
+
+.pager-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pager-step {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pager-gap {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 20px;
+  color: var(--text-muted);
+}
+
+.pager-info {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
 /* Done todos: struck through and dimmed */
 .card.is-done {
   opacity: 0.55;
@@ -484,6 +565,22 @@ legend {
 
   .segmented-options span {
     padding: 5px 6px;
+  }
+
+  /* On a phone: page numbers on their own row, הקודם / הבא on the row below. */
+  .pager-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .pager-numbers {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .pager-step {
+    width: 100%;
   }
 
   .card {

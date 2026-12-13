@@ -84,6 +84,15 @@
 
     <p id="status" class="message" role="status"></p>
     <ul id="todo-list" class="todo-list"></ul>
+
+    <nav id="pager" class="pager" aria-label="ניווט בין עמודים" hidden>
+      <div class="pager-buttons">
+        <button type="button" id="page-prev" class="pager-btn pager-step">→ הקודם</button>
+        <div id="page-numbers" class="pager-numbers"></div>
+        <button type="button" id="page-next" class="pager-btn pager-step">הבא ←</button>
+      </div>
+      <p id="page-info" class="pager-info" aria-live="polite"></p>
+    </nav>
   </main>
 </body>
 </html>
