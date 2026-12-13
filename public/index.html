@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>המשימות שלי</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <h1>המשימות שלי</h1>
+      <p id="summary" class="summary" aria-live="polite"></p>
+    </header>
+
+    <form id="add-form" class="add-form" novalidate>
+      <div class="field field-title">
+        <label for="title">משימה חדשה</label>
+        <input id="title" name="title" type="text" placeholder="מה צריך לעשות?" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label for="priority">עדיפות</label>
+        <select id="priority" name="priority">
+          <option value="high">גבוהה</option>
+          <option value="medium" selected>בינונית</option>
+          <option value="low">נמוכה</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="category">קטגוריה</label>
+        <select id="category" name="category">
+          <option value="personal" selected>אישי</option>
+          <option value="work">עבודה</option>
+          <option value="home">בית</option>
+          <option value="study">לימודים</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="dueDate">תאריך יעד</label>
+        <input id="dueDate" name="dueDate" type="date">
+      </div>
+      <button type="submit" class="btn btn-primary">הוספה</button>
+    </form>
+
+    <p id="form-error" class="message message-error" role="alert" hidden></p>
+
+    <p id="status" class="message" role="status"></p>
+    <ul id="todo-list" class="todo-list"></ul>
+  </main>
+</body>
+</html>

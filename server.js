@@ -12,6 +12,7 @@ let todos = JSON.parse(
 
 const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
 function findTodo(req) {
   const id = Number(req.params.id);
