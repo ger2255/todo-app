@@ -151,6 +151,144 @@ button:focus-visible {
   cursor: progress;
 }
 
+/* ---------- toolbar (filter & sort) ---------- */
+
+.toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  align-items: end;
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.toolbar[hidden] {
+  display: none;
+}
+
+.toolbar-search {
+  grid-column: 1 / -1;
+}
+
+input[type="search"] {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+fieldset.field {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.segmented-options {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.segmented-options label {
+  flex: 1;
+  margin: 0;
+  color: var(--text);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.segmented-options input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented-options span {
+  display: block;
+  padding: 5px 12px;
+  border-radius: 6px;
+  text-align: center;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.segmented-options input:checked + span {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(31, 36, 51, 0.12);
+}
+
+.segmented-options input:focus-visible + span {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.sort-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sort-row select {
+  flex: 1;
+  min-width: 7.5rem;
+}
+
+.btn-dir {
+  flex: none;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--text);
+  white-space: nowrap;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.btn-dir:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.match-count {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.link-btn {
+  font: inherit;
+  color: var(--primary);
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ---------- messages ---------- */
 
 .message {
@@ -337,6 +475,15 @@ button:focus-visible {
 
   .add-form .btn {
     grid-column: 1 / -1;
+  }
+
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+
+  .segmented-options span {
+    padding: 5px 6px;
   }
 
   .card {

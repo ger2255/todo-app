@@ -1,8 +1,13 @@
 import { getTodos, addTodo, updateTodo, deleteTodo } from './api.js';
+import { applyView, categoriesOf } from './view.js';
 
 const CATEGORY_LABELS = { personal: 'אישי', work: 'עבודה', home: 'בית', study: 'לימודים' };
 const PRIORITY_LABELS = { high: 'גבוהה', medium: 'בינונית', low: 'נמוכה' };
-const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
+const SORT_DIR_LABELS = {
+  dueDate: { asc: 'מהמוקדם למאוחר', desc: 'מהמאוחר למוקדם' },
+  createdAt: { asc: 'מהישן לחדש', desc: 'מהחדש לישן' },
+  priority: { asc: 'מגבוהה לנמוכה', desc: 'מנמוכה לגבוהה' },
+};
 
 const listEl = document.getElementById('todo-list');
 const statusEl = document.getElementById('status');
@@ -10,7 +15,17 @@ const summaryEl = document.getElementById('summary');
 const errorEl = document.getElementById('form-error');
 const form = document.getElementById('add-form');
 
+const toolbarEl = document.getElementById('toolbar');
+const searchEl = document.getElementById('search');
+const categoryEl = document.getElementById('category-filter');
+const sortByEl = document.getElementById('sort-by');
+const sortDirEl = document.getElementById('sort-dir');
+const matchCountEl = document.getElementById('match-count');
+
 let todos = [];
+
+// Current filter/sort choices. Changing them only re-renders; no requests are sent.
+const view = { status: 'all', category: 'all', search: '', by: 'dueDate', dir: 'asc' };
 
 // ---------- helpers ----------
 
@@ -36,22 +51,31 @@ function formatDate(iso) {
   return `${d}/${m}/${y}`;
 }
 
-function sortTodos(list) {
-  // Open first, then by due date (no date last), then by priority.
-  return [...list].sort((a, b) => {
-    if (a.done !== b.done) return a.done ? 1 : -1;
-    const da = a.dueDate || '9999-99-99';
-    const db = b.dueDate || '9999-99-99';
-    if (da !== db) return da < db ? -1 : 1;
-    return (PRIORITY_ORDER[a.priority] ?? 9) - (PRIORITY_ORDER[b.priority] ?? 9);
-  });
-}
-
 function replaceTodo(updated) {
   todos = todos.map((t) => (t.id === updated.id ? updated : t));
 }
 
 // ---------- rendering ----------
+
+// Rebuild the category options only when the set of categories changes,
+// so an open dropdown or the current choice is not disturbed.
+function syncCategoryOptions() {
+  const cats = categoriesOf(todos);
+  const current = [...categoryEl.options].slice(1).map((o) => o.value);
+  if (cats.join('|') !== current.join('|')) {
+    categoryEl.replaceChildren(new Option('הכול', 'all'));
+    for (const c of cats) categoryEl.append(new Option(CATEGORY_LABELS[c] ?? c, c));
+  }
+  if (view.category !== 'all' && !cats.includes(view.category)) view.category = 'all';
+  categoryEl.value = view.category;
+}
+
+function syncSortDirButton() {
+  const arrow = view.dir === 'asc' ? '↑' : '↓';
+  const label = SORT_DIR_LABELS[view.by][view.dir];
+  sortDirEl.textContent = `${arrow} ${label}`;
+  sortDirEl.setAttribute('aria-label', `כיוון המיון: ${label}. לחצו להיפוך`);
+}
 
 function render() {
   listEl.replaceChildren();
@@ -62,7 +86,27 @@ function render() {
     : '';
 
   if (todos.length === 0) {
+    toolbarEl.hidden = true;
     statusEl.textContent = 'אין משימות עדיין. הוסיפו משימה למעלה.';
+    statusEl.className = 'message message-empty';
+    return;
+  }
+
+  toolbarEl.hidden = false;
+  syncCategoryOptions();
+  syncSortDirButton();
+
+  const visible = applyView(todos, view);
+  matchCountEl.textContent = `${visible.length} מתוך ${todos.length}`;
+
+  if (visible.length === 0) {
+    statusEl.replaceChildren('אין משימות שמתאימות לסינון. ');
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'link-btn';
+    reset.textContent = 'ניקוי הסינון';
+    reset.addEventListener('click', resetFilters);
+    statusEl.append(reset);
     statusEl.className = 'message message-empty';
     return;
   }
@@ -70,10 +114,39 @@ function render() {
   statusEl.className = 'message';
 
   const today = todayISO();
-  for (const todo of sortTodos(todos)) {
+  for (const todo of visible) {
     listEl.append(renderCard(todo, today));
   }
 }
+
+// ---------- toolbar ----------
+
+function resetFilters() {
+  view.status = 'all';
+  view.category = 'all';
+  view.search = '';
+  searchEl.value = '';
+  toolbarEl.querySelector('input[name="status"][value="all"]').checked = true;
+  render();
+}
+
+searchEl.addEventListener('input', () => {
+  view.search = searchEl.value;
+  render();
+});
+
+toolbarEl.addEventListener('change', (e) => {
+  if (e.target.name === 'status') view.status = e.target.value;
+  else if (e.target === categoryEl) view.category = categoryEl.value;
+  else if (e.target === sortByEl) view.by = sortByEl.value;
+  else return;
+  render();
+});
+
+sortDirEl.addEventListener('click', () => {
+  view.dir = view.dir === 'asc' ? 'desc' : 'asc';
+  render();
+});
 
 function renderCard(todo, today) {
   const li = document.createElement('li');
